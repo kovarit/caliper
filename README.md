@@ -142,6 +142,21 @@ python tests/git-permissions.py
 
 </details>
 
+## Caliper v3（Preview · 开发中）
+
+Caliper v3 正在推进基于 `herdr-core`（OpenRPC `1.3.2`）的厂商中立 Swarm 编排控制面（Go 单二进制）与只读 Herdr App GPUI Mod，详见 [RFC: Caliper v3 Swarm 架构](docs/RFC-v3-swarm.md)。在 v3 完成端到端实机验证并正式发版前，**`v2.1.2` 仍为已发布的安装器基线**。
+
+```bash
+go build -o caliper ./cmd/caliper
+./caliper doctor
+./caliper setup
+./caliper start
+./caliper ui
+```
+
+- **多 CLI 适配器**：**Wave 1**（`codex`、`claude`、`agy`、`opencode`）与 **Wave 2**（`gemini`、`grok`）。
+- **Herdr App 可视化**：[`herdr-mod/caliper-swarm/`](herdr-mod/caliper-swarm/) 提供只读观测 + 一键跳转的 `Board` / `Members` / `Graph`（`Hive` + `Mentions`）视图。
+
 ## 文档与资源
 
 | 你想做什么 | 从这里开始 |

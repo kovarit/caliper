@@ -287,3 +287,42 @@ jobs:
             $env:USERPROFILE = $origHome; $env:APPDATA = $origApp
             Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $work
           }
+
+  go-v3-engine:
+    needs: gates
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Vet Go packages
+        run: go vet ./...
+      - name: Test Go packages (Unix with -race)
+        if: runner.os != 'Windows'
+        run: go test -race ./...
+      - name: Test Go packages (Windows)
+        if: runner.os == 'Windows'
+        run: go test ./...
+      - name: Build caliper binary (Unix)
+        if: runner.os != 'Windows'
+        run: |
+          out="$(mktemp -d)"
+          trap 'rm -rf "$out"' EXIT
+          go build -o "$out/caliper" ./cmd/caliper
+      - name: Build caliper binary (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP "caliper-build"
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          try {
+            go build -o (Join-Path $out "caliper.exe") ./cmd/caliper
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } finally {
+            Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $out
+          }

@@ -143,6 +143,21 @@ Use `git status --short` and `hc ls --json` to check pending edits and pane owne
 
 </details>
 
+## Caliper v3 (Preview · In Development)
+
+Caliper v3 introduces a vendor-agnostic Swarm orchestration control plane built on `herdr-core` (OpenRPC `1.3.2`) as a single Go binary, paired with a thin read-only Herdr App GPUI Mod. See [RFC: Caliper v3 Swarm Architecture](docs/RFC-v3-swarm.md) for details. **`v2.1.2` remains the released installer baseline** until v3 live verification completes.
+
+```bash
+go build -o caliper ./cmd/caliper
+./caliper doctor
+./caliper setup
+./caliper start
+./caliper ui
+```
+
+- **Multi-CLI adapters**: **Wave 1** (`codex`, `claude`, `agy`, `opencode`) and **Wave 2** (`gemini`, `grok`).
+- **Herdr App visualization**: [`herdr-mod/caliper-swarm/`](herdr-mod/caliper-swarm/) provides read-only, click-to-jump `Board` / `Members` / `Graph` (`Hive` + `Mentions`) views.
+
 ## Documentation and resources
 
 | Goal | Start here |

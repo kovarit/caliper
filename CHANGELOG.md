@@ -7,6 +7,30 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added / 新增
+
+#### 中文说明 (Chinese)
+- **`docs/RFC-v3-swarm.md`**：新增 Caliper v3 厂商中立 Swarm 架构 RFC，明确基于 `herdr-core`（OpenRPC `1.3.2`）的 Go 单二进制控制面与 Herdr App 极薄 GPUI Mod 可视化方案。
+- **Go 单二进制 v3 预览**（`cmd/caliper`、`internal/{hc,board,supervisor,worktree,adapter,mcp,orchestrator,setup}`、`embed.go`）：
+  - `herdr-core` OpenRPC `1.3.2` 客户端（Unix Socket / Windows Named Pipe / `hc connect` 回退与原生 `argv` 启动）；
+  - 扁平 `#seq` 共享留言板与只追加 `events.jsonl`（为 v3.1 时间轴回放预留）；
+  - 每场 Swarm 自治的微型监督进程（`caliper supervise`）、Git worktree 隔离与含未跟踪/二进制文件的评审 diff 打包；
+  - 6 家 CLI 声明式适配器（Wave 1：`codex` / `claude` / `agy` / `opencode`；Wave 2：`gemini` / `grok`）；
+  - stdio MCP Server（`caliper`，`[a-z0-9_]+` 工具名、注解与基于角色的访问控制 RBAC），以及 `setup` / `doctor --json`。
+- **`herdr-mod/caliper-swarm/`**：新增只读观测 + 一键跳转的 Herdr App v2 GPUI Mod，提供 `Board`、`Members` 与实时 `Graph`（`Hive` + `Mentions`）视图。
+- **跨平台 Go CI 门禁**（`.github/workflows/sanitize-gate.yml`）：新增 `go-v3-engine` 矩阵任务（`ubuntu-latest` / `macos-latest` / `windows-latest`），覆盖 `go vet ./...`、测试（Unix `-race`）与 `go build ./cmd/caliper` 编译校验。
+
+#### English
+- **`docs/RFC-v3-swarm.md`**: Added the Caliper v3 vendor-agnostic Swarm architecture RFC covering the `herdr-core` (OpenRPC `1.3.2`) Go single-binary control plane and thin Herdr App GPUI Mod.
+- **Go single-binary v3 preview** (`cmd/caliper`, `internal/{hc,board,supervisor,worktree,adapter,mcp,orchestrator,setup}`, `embed.go`):
+  - `herdr-core` OpenRPC `1.3.2` client (Unix socket / Windows named pipe / `hc connect` fallback and direct `argv` launch);
+  - flat `#seq` shared board and append-only `events.jsonl` (v3.1 timeline replay-ready);
+  - per-Swarm micro-supervisor (`caliper supervise`), Git worktree isolation, and review diff bundling;
+  - 6-CLI declarative adapters (Wave 1: `codex`/`claude`/`agy`/`opencode`; Wave 2: `gemini`/`grok`);
+  - stdio MCP server (`caliper`, `[a-z0-9_]+` tool names, annotations, and RBAC), plus `setup`/`doctor --json`.
+- **`herdr-mod/caliper-swarm/`**: Added the read-only, click-to-jump Herdr App v2 GPUI Mod with `Board`, `Members`, and live `Graph` (`Hive` + `Mentions`) views.
+- **Cross-OS Go CI job** (`.github/workflows/sanitize-gate.yml`): Added the `go-v3-engine` matrix job (`ubuntu-latest`, `macos-latest`, `windows-latest`) running `go vet ./...`, tests (`-race` on Unix), and `go build ./cmd/caliper`.
+
 ## [2.1.2] - 2026-12-19
 
 ### 中文说明 (Chinese)

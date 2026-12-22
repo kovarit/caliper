@@ -796,6 +796,18 @@ func (s *Supervisor) processDeliveries(ctx context.Context) error {
 			continue
 		}
 
+		if member.LastReadSeq >= item.Seq {
+			_ = s.cfg.Store.UpdateDelivery(item.Seq, item.Target, func(d *board.DeliveryItem) {
+				d.Status = board.DeliveryDelivered
+				if termAddr != "" {
+					d.Terminal = termAddr
+				}
+				d.NextRetryAt = ""
+				d.LastError = ""
+			})
+			continue
+		}
+
 		switch member.State {
 		case board.StateBlocked:
 			_ = s.deferDelivery(ctx, meta, roster, item, termAddr, "target member is blocked", now)
@@ -804,9 +816,8 @@ func (s *Supervisor) processDeliveries(ctx context.Context) error {
 			// Target is actively processing a turn; wait without consuming retry attempts.
 			continue
 		case board.StateStarting:
-			if member.StatusSource == statusSourceOSC7501 {
-				continue
-			}
+			// Wait for the newly spawned member to finish startup regardless of status source.
+			continue
 		}
 
 		if termAddr == "" {

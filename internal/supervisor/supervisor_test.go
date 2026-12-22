@@ -619,7 +619,15 @@ func TestMentionDeliveryLifecycleAndNeverForce(t *testing.T) {
 		}); err != nil {
 			t.Fatalf("AddMember: %v", err)
 		}
-		if err := store.MarkRead("w1", 2); err != nil {
+		postInit, err := store.AppendPost(board.Post{
+			From: "coordinator",
+			Kind: board.KindUpdate,
+			Body: "initial context",
+		})
+		if err != nil {
+			t.Fatalf("AppendPost init: %v", err)
+		}
+		if err := store.MarkRead("w1", postInit.Seq); err != nil {
 			t.Fatalf("MarkRead: %v", err)
 		}
 
@@ -665,7 +673,7 @@ func TestMentionDeliveryLifecycleAndNeverForce(t *testing.T) {
 		if strings.ContainsAny(got.Text, "\r\n") {
 			t.Fatalf("expected single-line wakeup text, got %q", got.Text)
 		}
-		for _, want := range []string{"sw-deliver-ok", "to=w1", "#1", "from coordinator", "swarm_read(since=2)", "caliper swarm read --swarm sw-deliver-ok --since 2"} {
+		for _, want := range []string{"sw-deliver-ok", "to=w1", "#2", "from coordinator", "swarm_read(since=1)", "caliper swarm read --swarm sw-deliver-ok --since 1"} {
 			if !strings.Contains(got.Text, want) {
 				t.Fatalf("wakeup text %q missing %q (post seq=%d)", got.Text, want, post.Seq)
 			}
@@ -1045,4 +1053,129 @@ func TestCleanAutoExitAfterIdleGraceAllExited(t *testing.T) {
 	if countEvents(t, store, board.EventSwarmClosed) != 1 {
 		t.Fatalf("expected 1 swarm_closed event, got %d", countEvents(t, store, board.EventSwarmClosed))
 	}
+}
+
+func TestDeliverySkipsAlreadyReadAndPausesStarting(t *testing.T) {
+	t.Run("skips_send_when_last_read_seq_covers_post", func(t *testing.T) {
+		store := initTestSwarm(t, "sw-already-read")
+		if err := store.AddMember(board.Member{
+			Name:         "w1",
+			Role:         "engineer",
+			Engine:       "codex",
+			Terminal:     "t1",
+			State:        board.StateWaiting,
+			StatusSource: statusSourceOSC7501,
+		}); err != nil {
+			t.Fatalf("AddMember: %v", err)
+		}
+		post, err := store.AppendPost(board.Post{
+			From: "coordinator",
+			Kind: board.KindUpdate,
+			Body: "@w1 already seen",
+		})
+		if err != nil {
+			t.Fatalf("AppendPost: %v", err)
+		}
+		if err := store.MarkRead("w1", post.Seq); err != nil {
+			t.Fatalf("MarkRead: %v", err)
+		}
+
+		client := newMockHC()
+		sup, err := New(Config{SwarmID: "sw-already-read", Store: store, HC: client})
+		if err != nil {
+			t.Fatalf("New: %v", err)
+		}
+		if err := sup.processDeliveries(context.Background()); err != nil {
+			t.Fatalf("processDeliveries: %v", err)
+		}
+		if len(client.getSends()) != 0 {
+			t.Fatalf("expected 0 sends when LastReadSeq >= item.Seq, got %+v", client.getSends())
+		}
+		pending, err := store.GetPendingDeliveries()
+		if err != nil {
+			t.Fatalf("GetPendingDeliveries: %v", err)
+		}
+		if len(pending) != 0 {
+			t.Fatalf("expected no pending deliveries, got %+v", pending)
+		}
+		if got := countEvents(t, store, board.EventDeliveryOK); got != 1 {
+			t.Fatalf("expected 1 delivery_ok event, got %d", got)
+		}
+	})
+
+	t.Run("pauses_delivery_while_starting_regardless_of_status_source", func(t *testing.T) {
+		store := initTestSwarm(t, "sw-starting-pause")
+		if err := store.AddMember(board.Member{
+			Name:         "w-empty",
+			Role:         "researcher",
+			Engine:       "gemini",
+			Terminal:     "t-empty",
+			State:        board.StateStarting,
+			StatusSource: "",
+		}); err != nil {
+			t.Fatalf("AddMember w-empty: %v", err)
+		}
+		if err := store.AddMember(board.Member{
+			Name:         "w-proc",
+			Role:         "researcher",
+			Engine:       "grok",
+			Terminal:     "t-proc",
+			State:        board.StateStarting,
+			StatusSource: statusSourceProcessFallback,
+		}); err != nil {
+			t.Fatalf("AddMember w-proc: %v", err)
+		}
+		if _, err := store.AppendPost(board.Post{
+			From: "coordinator",
+			Kind: board.KindUpdate,
+			Body: "@w-empty @w-proc wait until ready",
+		}); err != nil {
+			t.Fatalf("AppendPost: %v", err)
+		}
+
+		client := newMockHC()
+		sup, err := New(Config{SwarmID: "sw-starting-pause", Store: store, HC: client})
+		if err != nil {
+			t.Fatalf("New: %v", err)
+		}
+		if err := sup.processDeliveries(context.Background()); err != nil {
+			t.Fatalf("processDeliveries: %v", err)
+		}
+		if len(client.getSends()) != 0 {
+			t.Fatalf("expected 0 sends while members are StateStarting, got %+v", client.getSends())
+		}
+		pending, err := store.GetPendingDeliveries()
+		if err != nil {
+			t.Fatalf("GetPendingDeliveries: %v", err)
+		}
+		if len(pending) != 2 {
+			t.Fatalf("expected 2 pending deliveries while starting, got %+v", pending)
+		}
+		for _, item := range pending {
+			if item.Status != board.DeliveryPending || item.Attempts != 0 {
+				t.Fatalf("expected starting delivery to stay pending with 0 attempts, got %+v", item)
+			}
+		}
+
+		// Once w-proc finishes starting, it receives delivery while w-empty stays paused.
+		if err := store.UpdateMember("w-proc", func(m *board.Member) {
+			m.State = board.StateWaiting
+		}); err != nil {
+			t.Fatalf("UpdateMember w-proc: %v", err)
+		}
+		if err := sup.processDeliveries(context.Background()); err != nil {
+			t.Fatalf("processDeliveries 2: %v", err)
+		}
+		sends := client.getSends()
+		if len(sends) != 1 || sends[0].Terminal != "t-proc" {
+			t.Fatalf("expected 1 send to t-proc, got %+v", sends)
+		}
+		pending, err = store.GetPendingDeliveries()
+		if err != nil {
+			t.Fatalf("GetPendingDeliveries 2: %v", err)
+		}
+		if len(pending) != 1 || pending[0].Target != "w-empty" {
+			t.Fatalf("expected only w-empty to remain pending, got %+v", pending)
+		}
+	})
 }
