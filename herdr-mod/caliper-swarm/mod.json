@@ -1,0 +1,13 @@
+{
+  "place": "none",
+  "title": "Caliper Swarm",
+  "focusable": true,
+  "palette": [
+    {
+      "title": "Caliper: Open Swarm Board",
+      "command": "mod.open",
+      "args": { "name": "caliper-swarm" },
+      "words": "caliper swarm board members graph hive mentions"
+    }
+  ]
+}
