@@ -16,3 +16,9 @@ Thumbs.db
 .vscode/
 .claude/
 .tmp/
+
+# Go build outputs
+/caliper
+/caliper.exe
+/dist/
+
