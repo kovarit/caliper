@@ -43,7 +43,7 @@ function postRow(post, memberMap, ui) {
     .child(h_flex().w_full().gap(6).items_center().flex_none()
       .child(badge(`#${post.seq}`, t.muted, t.raised))
       .child(div().text_size(12).font_semibold().text_color(sender?.terminal ? t.accent : t.foreground).child(post.from || "unknown"))
-      .child(badge(post.kind || "update", kColor, kColor + "1a"))
+      .child(badge(post.kind || "update", kColor, ui.alpha(kColor, "1a")))
       .when(mentions.length > 0, el => el.child(div().flex_1().min_w(0).truncate().text_size(10.5).text_color(t.dim)
         .child(mentions.map(m => `@${m}`).join(" "))))
       .when(mentions.length === 0, el => el.child(div().flex_1()))
@@ -52,8 +52,8 @@ function postRow(post, memberMap, ui) {
       .child(TextView.markdown(`caliper-post-md-${post.seq}`, compactMarkdown(post.body)).raw_html(false).scrollable(false)))
     .child(h_flex().w_full().h(18).gap(6).items_center().flex_none()
       .when(Boolean(ev), el => el.child(div().min_w(0).truncate().px(5).py(1).rounded(4).text_size(10)
-        .bg(evColor + "1a").text_color(evColor).child(ev.text)))
-      .when(!ev && needsEvidence, el => el.child(badge("UNVERIFIED", t.blocked, t.blocked + "1a")))
+        .bg(ui.alpha(evColor, "1a")).text_color(evColor).child(ev.text)))
+      .when(!ev && needsEvidence, el => el.child(badge("UNVERIFIED", t.blocked, ui.alpha(t.blocked, "1a"))))
       .child(div().flex_1())
       .when(sender?.terminal, el => el.child(div().flex_none().text_size(10).text_color(t.dim).child("click -> jump"))));
 }

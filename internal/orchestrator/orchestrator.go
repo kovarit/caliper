@@ -1342,7 +1342,7 @@ func (o *Orchestrator) OpenUI(ctx context.Context, args UIArgs) (UIResult, error
 	if err != nil {
 		return UIResult{}, err
 	}
-	argv := []string{"herdr-app", "do", "pane.split", "--direction", "right", string(payloadBytes)}
+	argv := []string{"herdr-app", "do", "pane.split", string(payloadBytes)}
 
 	if o.execApp != nil {
 		if err := o.execApp(ctx, argv); err != nil {

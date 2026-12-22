@@ -35,10 +35,25 @@ type fakeServer struct {
 	subGo  func(w io.Writer, params SubscribeParams, stop <-chan struct{})
 }
 
+func shortTempSock(t *testing.T) string {
+	t.Helper()
+	var dir string
+	if runtime.GOOS == "windows" {
+		dir = t.TempDir()
+	} else {
+		var err error
+		dir, err = os.MkdirTemp("/tmp", "hc-*")
+		if err != nil {
+			t.Fatalf("MkdirTemp /tmp: %v", err)
+		}
+		t.Cleanup(func() { _ = os.RemoveAll(dir) })
+	}
+	return filepath.Join(dir, "hc.sock")
+}
+
 func startFakeUnixServer(t *testing.T, subGo func(w io.Writer, params SubscribeParams, stop <-chan struct{})) *fakeServer {
 	t.Helper()
-	dir := t.TempDir()
-	sock := filepath.Join(dir, "hc.sock")
+	sock := shortTempSock(t)
 	ln, err := net.Listen("unix", sock)
 	if err != nil {
 		t.Fatalf("listen unix %s: %v", sock, err)

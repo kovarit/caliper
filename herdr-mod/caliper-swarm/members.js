@@ -33,10 +33,10 @@ function memberCard(m, color, ui, ctx) {
       .child(h_flex().gap(6).items_center()
         .child(div().text_size(12.5).font_semibold().text_color(t.foreground).truncate().child(m.name))
         .when(Boolean(m.role), el => el.child(badge(m.role, t.muted, t.raised)))
-        .when(Boolean(m.focused), el => el.child(badge("focused", t.accent, t.accent + "1a")))
+        .when(Boolean(m.focused), el => el.child(badge("focused", t.accent, ui.alpha(t.accent, "1a"))))
         .when(typeof m.since === "number", el => el.child(div().text_size(10).text_color(t.dim).child(formatDuration(Date.now() - m.since)))))
       .child(h_flex().gap(5).items_center().flex_wrap()
-        .child(badge(engineLabel, t.ansi4, t.ansi4 + "18"))
+        .child(badge(engineLabel, t.ansi4, ui.alpha(t.ansi4, "18")))
         .child(badge(ws, ws === "wt" ? t.accent : t.muted, t.raised))
         .child(badge(src, src === "osc7501" ? t.ansi2 : t.blocked, t.raised)))
       .when(Boolean(m.last_error), el => el.child(div().truncate().text_size(10.5).text_color(t.ansi1).child(m.last_error))))
@@ -57,7 +57,7 @@ export function renderMembers(viewState, ui, ctx) {
   const buckets = { working: [], blocked: [], waiting: [], retired: [] };
   for (const m of members) buckets[groupOf(m)].push(m);
 
-  return div().flex_1().min_h(0).relative()
+  return div().size_full().min_h(0).relative()
     .child(v_flex().id("caliper-members-scroll").size_full().overflow_y_scroll().gap(10).pr(6)
       .children(GROUPS.filter(g => buckets[g.key].length > 0).map(g => {
         const list = buckets[g.key];
@@ -66,7 +66,7 @@ export function renderMembers(viewState, ui, ctx) {
           .child(h_flex().gap(6).items_center().px(2)
             .child(div().w(7).h(7).rounded_full().bg(color))
             .child(div().text_size(11).font_semibold().text_color(t.muted).child(g.label))
-            .child(badge(String(list.length), color, color + "1a")))
+            .child(badge(String(list.length), color, ui.alpha(color, "1a"))))
           .children(list.map(m => memberCard(m, color, ui, ctx)));
       })))
     .child(Scrollbar.vertical("caliper-members-scroll").absolute().inset_0());

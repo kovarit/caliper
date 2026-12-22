@@ -52,6 +52,10 @@ func dialEndpoint(ctx context.Context, addr string) (net.Conn, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
+	if !strings.HasPrefix(strings.ToLower(addr), `\\.\pipe\`) {
+		var d net.Dialer
+		return d.DialContext(ctx, "unix", addr)
+	}
 	f, err := os.OpenFile(addr, os.O_RDWR, 0)
 	if err != nil {
 		return nil, err

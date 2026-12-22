@@ -1,6 +1,6 @@
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { agents, spaces, terminals, props, exec, readTextFile, watchFolder, checking, run, theme, window as appWindow, nextCommand } from "herdr";
+import { agents, spaces, terminals, props, exec, readTextFile, watchFolder, checking, run, theme, settings, window as appWindow, nextCommand } from "herdr";
 import { renderBoard } from "./board.js";
 import { renderMembers } from "./members.js";
 import { renderGraph } from "./graph.js";
@@ -163,7 +163,9 @@ export default class CaliperSwarm extends View {
       .border_1().border_color(active ? t.accent : t.border).bg(active ? t.selected : t.surface)
       .text_size(10.5).font_medium().text_color(active ? t.foreground : t.muted)
       .cursor_pointer().hover(s => s.bg(t.hover)).on_click(onClick).child(label);
-    const ui = { t, badge, chip, formatAgo, formatDuration };
+    const alpha = (c, a) => (typeof c === "string" && c.startsWith("#") && c.length >= 7) ? c.slice(0, 7) + a : c;
+    const zoom = () => { const z = Number(settings()?.zoom); return Number.isFinite(z) && z > 0 ? z : 1; };
+    const ui = { t, badge, chip, alpha, zoom, formatAgo, formatDuration };
     const ctx = {
       filter: this.filter, setFilter: (v, cx) => { this.filter = v; cx.notify(); },
       follow: this.follow, setFollow: (v, cx) => { this.follow = v; cx.notify(); },
@@ -197,7 +199,7 @@ export default class CaliperSwarm extends View {
           .child(tabBtn("board", `Board ${postCount}`))
           .child(tabBtn("members", `Members ${memberCount}`))
           .child(tabBtn("graph", "Graph"))))
-      .child(div().flex_1().min_h(0).p(10).overflow_hidden()
+      .child(v_flex().flex_1().min_h(0).p(10).overflow_hidden()
         .when(!viewState, el => el.child(v_flex().p(16).gap(6).rounded(10).border_1().border_color(t.border).bg(t.surface)
           .child(div().text_size(13).font_semibold().text_color(t.foreground).child("No active Caliper swarm"))
           .child(div().text_size(11.5).text_color(t.muted).child("Start one with: caliper start"))

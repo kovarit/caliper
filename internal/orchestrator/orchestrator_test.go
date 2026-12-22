@@ -182,6 +182,7 @@ func initGitRepo(t *testing.T) string {
 		}
 	}
 	run("init")
+	run("config", "core.autocrlf", "false")
 	if err := os.WriteFile(filepath.Join(dir, "app.txt"), []byte("v1\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -388,16 +389,24 @@ func TestEndToEndSwarmLifecycle(t *testing.T) {
 		t.Fatalf("expected Switch to preserve LastReadSeq >= %d, got %d", donePost.Seq, switched.LastReadSeq)
 	}
 
-	// 10. OpenUI calls ExecApp hook with expected payload.
+	// 10. OpenUI calls ExecApp hook with exact single JSON payload (no mixed --flag).
 	uiRes, err := orch.OpenUI(ctx, UIArgs{SwarmID: initRes.SwarmID})
 	if err != nil || !uiRes.Opened || len(appCalls) != 1 {
 		t.Fatalf("OpenUI failed: res=%+v err=%v calls=%v", uiRes, err, appCalls)
 	}
-	if len(appCalls[0]) < 6 || appCalls[0][0] != "herdr-app" || appCalls[0][1] != "do" || appCalls[0][2] != "pane.split" {
+	if len(appCalls[0]) != 4 || appCalls[0][0] != "herdr-app" || appCalls[0][1] != "do" || appCalls[0][2] != "pane.split" {
 		t.Fatalf("unexpected herdr-app argv: %v", appCalls[0])
 	}
-	if !strings.Contains(appCalls[0][5], `"mod":"caliper-swarm"`) || !strings.Contains(appCalls[0][5], initRes.SwarmDir) {
-		t.Fatalf("unexpected herdr-app payload: %s", appCalls[0][5])
+	var payload struct {
+		Direction string            `json:"direction"`
+		Mod       string            `json:"mod"`
+		Props     map[string]string `json:"props"`
+	}
+	if err := json.Unmarshal([]byte(appCalls[0][3]), &payload); err != nil {
+		t.Fatalf("invalid herdr-app JSON payload %q: %v", appCalls[0][3], err)
+	}
+	if payload.Direction != "right" || payload.Mod != "caliper-swarm" || payload.Props["swarmDir"] != initRes.SwarmDir {
+		t.Fatalf("unexpected herdr-app payload: %+v (want swarmDir=%q)", payload, initRes.SwarmDir)
 	}
 
 	// 11. Kill engineer with force=true (since worktree still has uncommitted edits that were landed via patch).
@@ -640,6 +649,8 @@ func TestEphemeralMCPCrossProcessCleanupAndStartError(t *testing.T) {
 		WaitPoll:   10 * time.Millisecond,
 	})
 	t.Setenv("TMPDIR", notADir)
+	t.Setenv("TMP", notADir)
+	t.Setenv("TEMP", notADir)
 	if _, err := orchFail.Start(ctx, StartArgs{
 		Lead:  "claude",
 		Cwd:   repo,

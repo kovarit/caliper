@@ -1,13 +1,24 @@
 {
   "place": "none",
-  "title": "Caliper Swarm",
   "focusable": true,
+  "overlay": {
+    "kind": "window",
+    "width": 520,
+    "height": 640,
+    "key": "caliper-swarm"
+  },
   "palette": [
     {
       "title": "Caliper: Open Swarm Board",
       "command": "mod.open",
       "args": { "name": "caliper-swarm" },
-      "words": "caliper swarm board members graph hive mentions"
+      "words": "caliper swarm board members graph hive mentions window"
+    },
+    {
+      "title": "Caliper: Split Swarm Board Right",
+      "command": "pane.split",
+      "args": { "direction": "right", "mod": "caliper-swarm" },
+      "words": "caliper swarm split right board graph"
     }
   ]
 }

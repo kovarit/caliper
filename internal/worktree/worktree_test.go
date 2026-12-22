@@ -16,6 +16,7 @@ func initTempRepo(t *testing.T) string {
 	repo := t.TempDir()
 
 	runTestGit(t, repo, "init", "-b", "main")
+	runTestGit(t, repo, "config", "core.autocrlf", "false")
 	runTestGit(t, repo, "config", "user.name", "Caliper Test")
 	runTestGit(t, repo, "config", "user.email", "test@example.com")
 

@@ -75,7 +75,7 @@ function renderHive(viewState, W, ui, ctx) {
   for (const c of clusters) {
     const active = c.list.length > 0 || (c.id === "blocked" && pendingCount > 0);
     layer.child(paintEdge(c.x, clusterY + clusterR - 4, coordX, coordY - coordR + 4, active ? c.edge : t.border, active ? 2.4 : 1.2, c.dash, W, HIVE_H));
-    layer.child(paintHex(c.x, clusterY, clusterR, c.color + (active ? "22" : "0d"), active ? c.color : t.border, active ? 2 : 1.2, W, HIVE_H));
+    layer.child(paintHex(c.x, clusterY, clusterR, ui.alpha(c.color, active ? "22" : "0d"), active ? c.color : t.border, active ? 2 : 1.2, W, HIVE_H));
     const shown = c.list.slice(0, 3), overflow = Math.max(0, c.list.length - 3);
     layer.child(v_flex().id(`hive-${c.id}`).absolute().left(c.x - 40).top(clusterY - 30).w(80).h(60)
       .items_center().justify_center().gap(2)
@@ -160,11 +160,12 @@ function renderMentions(viewState, W, ui, ctx) {
  * Ready for v3.1 timeline replay without signature changes.
  */
 export function renderGraph(viewState, ui, ctx) {
-  const { chip } = ui;
+  const { chip, zoom } = ui;
   const W = Math.max(300, Math.min(680, Math.round(ctx.graphWidth || 440)));
-  return v_flex().size_full().min_h(0).gap(8)
+  return v_flex().id("caliper-graph-root").size_full().min_h(0).gap(8)
     .on_size_change((size, cx) => {
-      if (size?.width > 0 && Math.abs(size.width - (ctx.graphWidth || 0)) > 8) ctx.setGraphWidth(size.width, cx);
+      const logicalW = size?.width > 0 ? size.width / zoom() : 0;
+      if (logicalW > 0 && Math.abs(logicalW - (ctx.graphWidth || 0)) > 8) ctx.setGraphWidth(logicalW, cx);
     })
     .child(h_flex().gap(6).items_center().flex_none()
       .child(chip("graph-mode-hive", "Hive", ctx.graphMode === "hive", (_e, cx) => ctx.setGraphMode("hive", cx)))
